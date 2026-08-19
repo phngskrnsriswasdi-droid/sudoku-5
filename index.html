@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUDOKU ซูโดกุ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky:#EAF6FF;
+    --sky-deep:#CFEBFF;
+    --card:#FFFFFF;
+    --coral:#FF6F59;
+    --coral-dark:#E5543F;
+    --mint:#2FBF9F;
+    --mint-dark:#1F9E82;
+    --sun:#FFC145;
+    --sun-dark:#F0A500;
+    --navy:#274364;
+    --navy-soft:#5C7A9B;
+    --line:#C9DEF0;
+    --line-thick:#274364;
+    --error:#FF5A5F;
+    --given-bg:#EAF1FB;
+    --shadow: 0 10px 24px rgba(39,67,100,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 12% 8%, #FFE9CF 0%, transparent 40%),
+      radial-gradient(circle at 90% 85%, #CDEFE3 0%, transparent 45%),
+      linear-gradient(180deg, var(--sky) 0%, var(--sky-deep) 100%);
+    font-family:'Kanit', sans-serif;
+    color:var(--navy);
+    display:flex;
+    justify-content:center;
+    padding:20px 12px 60px;
+  }
+  .app{
+    width:100%;
+    max-width:480px;
+  }
+  .card{
+    background:var(--card);
+    border-radius:28px;
+    box-shadow:var(--shadow);
+    padding:20px 18px 26px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:-60px; right:-60px;
+    width:150px;height:150px;
+    background:var(--sun);
+    opacity:.18;
+    border-radius:50%;
+  }
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:6px;
+  }
+  .icon-btn{
+    width:42px;height:42px;
+    border-radius:14px;
+    border:none;
+    background:var(--sky-deep);
+    color:var(--navy);
+    font-size:19px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .15s ease, background .15s ease;
+    flex-shrink:0;
+  }
+  .icon-btn:hover{ background:#DCEEFF; transform:translateY(-2px); }
+  .icon-btn:active{ transform:translateY(0) scale(.94); }
+  .title-wrap{ text-align:center; flex:1; }
+  .eyebrow{
+    font-family:'Fredoka',sans-serif;
+    font-size:11px;
+    letter-spacing:4px;
+    color:var(--coral);
+    font-weight:600;
+  }
+  h1.game-title{
+    font-family:'Fredoka', sans-serif;
+    font-size:34px;
+    font-weight:700;
+    margin:2px 0 0;
+    color:var(--navy);
+    letter-spacing:1px;
+  }
+  h1.game-title span{ color:var(--coral); }
+  .subtitle-th{
+    font-size:13px;
+    color:var(--navy-soft);
+    margin-top:2px;
+  }
+
+  /* status row */
+  .status-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin:16px 0 12px;
+    gap:10px;
+  }
+  .timer{
+    font-family:'Fredoka',sans-serif;
+    background:var(--navy);
+    color:#fff;
+    padding:8px 16px;
+    border-radius:14px;
+    font-size:17px;
+    letter-spacing:1px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .mistakes{
+    font-size:13px;
+    color:var(--navy-soft);
+    background:var(--given-bg);
+    padding:8px 12px;
+    border-radius:14px;
+  }
+  .mistakes b{ color:var(--error); }
+
+  .tabs{
+    display:flex;
+    background:var(--given-bg);
+    border-radius:16px;
+    padding:5px;
+    gap:4px;
+    margin-bottom:16px;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:9px 4px;
+    border-radius:12px;
+    border:none;
+    background:transparent;
+    font-family:'Kanit',sans-serif;
+    font-size:14px;
+    font-weight:500;
+    color:var(--navy-soft);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .tab.active{
+    background:var(--navy);
+    color:#fff;
+    box-shadow:0 4px 10px rgba(39,67,100,.3);
+  }
+
+  /* board */
+  .board{
+    display:grid;
+    grid-template-columns:repeat(9, 1fr);
+    grid-template-rows:repeat(9, 1fr);
+    width:100%;
+    aspect-ratio:1/1;
+    background:var(--line-thick);
+    border-radius:16px;
+    overflow:hidden;
+    border:3px solid var(--line-thick);
+    gap:1px;
+  }
+  .cell{
+    background:var(--card);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Fredoka',sans-serif;
+    font-size:clamp(16px,4.6vw,22px);
+    font-weight:500;
+    color:var(--navy);
+    cursor:pointer;
+    position:relative;
+    user-select:none;
+    transition:background .12s ease;
+  }
+  .cell.given{ color:var(--navy); font-weight:700; background:var(--given-bg); }
+  .cell.selected{ background:#FFE3CE; }
+  .cell.peer{ background:#F1F8FF; }
+  .cell.same-val{ background:#D9F2EA; }
+  .cell.error{ color:var(--error); background:#FFE3E1; }
+  .cell.hint-flash{ animation:hintPop .6s ease; }
+  @keyframes hintPop{
+    0%{ background:var(--sun); transform:scale(1.15);}
+    100%{ background:var(--given-bg); transform:scale(1);}
+  }
+  .cell.br3{ border-right:2.5px solid var(--line-thick); }
+  .cell.bb3{ border-bottom:2.5px solid var(--line-thick); }
+
+  .notes-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr);
+    width:92%;height:92%;
+  }
+  .notes-grid span{
+    font-family:'Kanit',sans-serif;
+    font-size:clamp(7px,1.8vw,9.5px);
+    color:var(--navy-soft);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:500;
+  }
+
+  /* number pad */
+  .pad{
+    display:grid;
+    grid-template-columns:repeat(9,1fr);
+    gap:6px;
+    margin-top:16px;
+  }
+  .num-btn{
+    aspect-ratio:1/1;
+    border:none;
+    border-radius:10px;
+    background:var(--given-bg);
+    color:var(--navy);
+    font-family:'Fredoka',sans-serif;
+    font-size:17px;
+    font-weight:600;
+    cursor:pointer;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .num-btn:hover{ background:#DCEEFF; }
+  .num-btn:active{ transform:scale(.9); }
+
+  .tools-row{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+    margin-top:12px;
+  }
+  .tool-btn{
+    border:none;
+    border-radius:14px;
+    padding:11px 8px;
+    font-family:'Kanit',sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--given-bg);
+    color:var(--navy);
+    transition:transform .13s ease, filter .13s ease;
+  }
+  .tool-btn:hover{ filter:brightness(0.97); transform:translateY(-1px); }
+  .tool-btn:active{ transform:translateY(0) scale(.97); }
+  .tool-btn.active-toggle{ background:var(--sun); color:var(--navy); }
+  .tool-btn .mini-emoji{ font-size:16px; }
+
+  .action-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-top:10px;
+  }
+  .btn{
+    border:none;
+    border-radius:16px;
+    padding:13px 10px;
+    font-family:'Kanit',sans-serif;
+    font-size:14.5px;
+    font-weight:500;
+    cursor:pointer;
+    color:#fff;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    transition:transform .13s ease, filter .13s ease;
+  }
+  .btn:hover{ filter:brightness(1.05); transform:translateY(-1px); }
+  .btn:active{ transform:translateY(0) scale(.97); }
+  .btn-mint{ background:var(--mint); }
+  .btn-mint:hover{ background:var(--mint-dark); }
+  .btn-coral{ background:var(--coral); }
+  .btn-coral:hover{ background:var(--coral-dark); }
+  .btn-navy{ background:var(--navy); grid-column:1/-1; }
+
+  /* toast */
+  .toast{
+    position:fixed;
+    left:50%; bottom:24px;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--navy);
+    color:#fff;
+    padding:12px 20px;
+    border-radius:14px;
+    font-size:14px;
+    box-shadow:var(--shadow);
+    opacity:0;
+    pointer-events:none;
+    transition:all .25s ease;
+    z-index:50;
+    max-width:90vw;
+    text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* views */
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  .back-btn{
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--given-bg);
+    border:none; border-radius:14px;
+    padding:9px 16px;
+    font-family:'Kanit',sans-serif;
+    font-size:14px; font-weight:500;
+    color:var(--navy);
+    cursor:pointer;
+    margin-bottom:14px;
+  }
+  .back-btn:hover{ background:#DCEEFF; }
+
+  .panel-title{
+    font-family:'Fredoka',sans-serif;
+    font-size:24px;
+    font-weight:600;
+    color:var(--navy);
+    margin:4px 0 14px;
+  }
+  .rules-block{
+    background:var(--given-bg);
+    border-radius:16px;
+    padding:14px 16px;
+    margin-bottom:12px;
+    font-size:14px;
+    line-height:1.7;
+  }
+  .rules-block h3{
+    margin:0 0 6px;
+    font-family:'Kanit',sans-serif;
+    font-size:15px;
+    color:var(--coral-dark);
+  }
+  .rules-block ul{ margin:6px 0 0; padding-left:18px; }
+  .key{
+    display:inline-block;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:1px 7px;
+    font-family:'Fredoka',sans-serif;
+    font-weight:600;
+    color:var(--navy);
+    font-size:12.5px;
+  }
+
+  .flow-scroll{
+    width:100%;
+    overflow-x:auto;
+    background:var(--given-bg);
+    border-radius:16px;
+    padding:10px;
+  }
+
+  /* win modal */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(39,67,100,.55);
+    display:none;
+    align-items:center; justify-content:center;
+    z-index:100;
+    padding:20px;
+  }
+  .overlay.show{ display:flex; }
+  .win-card{
+    background:#fff;
+    border-radius:26px;
+    padding:26px 22px 24px;
+    text-align:center;
+    max-width:340px;
+    width:100%;
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  .win-card h2{
+    font-family:'Fredoka',sans-serif;
+    font-size:26px;
+    color:var(--coral);
+    margin:8px 0 4px;
+  }
+  .win-card p{ font-size:14px; color:var(--navy-soft); margin:0 0 14px;}
+  .win-time{
+    font-family:'Fredoka',sans-serif;
+    font-size:22px;
+    color:var(--navy);
+    background:var(--given-bg);
+    display:inline-block;
+    padding:6px 18px;
+    border-radius:12px;
+    margin-bottom:16px;
+  }
+  .monkey-dance{
+    animation:dance 0.7s ease-in-out infinite;
+    transform-origin:50% 90%;
+  }
+  @keyframes dance{
+    0%,100%{ transform:rotate(-8deg) translateY(0); }
+    50%{ transform:rotate(8deg) translateY(-6px); }
+  }
+  .penguin-hint{
+    display:block; margin:0 auto 6px;
+  }
+  .penguin-scratch .arm{
+    animation:scratch 1s ease-in-out infinite;
+    transform-origin:60px 70px;
+  }
+  @keyframes scratch{
+    0%,100%{ transform:rotate(0deg); }
+    50%{ transform:rotate(-18deg); }
+  }
+  footer{
+    text-align:center;
+    color:var(--navy-soft);
+    font-size:11.5px;
+    margin-top:16px;
+    opacity:.8;
+  }
+  @media (max-width:360px){
+    .action-row{ grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ GAME VIEW ============ -->
+  <div class="view active" id="view-game">
+    <div class="card">
+      <div class="topbar">
+        <button class="icon-btn" id="btn-rules" title="วิธีเล่น">❓</button>
+        <div class="title-wrap">
+          <div class="eyebrow">SUDOKU · 9×9</div>
+          <h1 class="game-title">SUDO<span>KU</span></h1>
+          <div class="subtitle-th">ซูโดกุ — เกมเติมตัวเลขสุดคลาสสิก</div>
+        </div>
+        <button class="icon-btn" id="btn-flow" title="อัลกอริทึม">📊</button>
+      </div>
+
+      <div class="status-row">
+        <div class="timer">⏱ <span id="timer-text">00:00</span></div>
+        <div class="mistakes">พลาด <b id="mistake-count">0</b>/5</div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-diff="easy">ง่าย</button>
+        <button class="tab" data-diff="medium">ปานกลาง</button>
+        <button class="tab" data-diff="hard">ยาก</button>
+      </div>
+
+      <div class="board" id="board"></div>
+
+      <div class="pad" id="pad"></div>
+
+      <div class="tools-row">
+        <button class="tool-btn" id="btn-erase">🧹 ลบตัวเลข</button>
+        <button class="tool-btn" id="btn-notes">✏️ ทดเลข</button>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-mint" id="btn-hint">🐧 คำใบ้</button>
+        <button class="btn btn-coral" id="btn-check">✅ ตรวจคำตอบ</button>
+        <button class="btn btn-coral" id="btn-solve" style="background:#F0A500;">💡 เฉลยอัตโนมัติ</button>
+        <button class="btn btn-mint" id="btn-newgame" style="background:var(--navy);">🔄 เกมใหม่</button>
+      </div>
+
+      <footer>ออกแบบเพื่อวิชาโปรแกรมมิ่ง · อัลกอริทึม Backtracking</footer>
+    </div>
+  </div>
+
+  <!-- ============ RULES VIEW ============ -->
+  <div class="view" id="view-rules">
+    <div class="card">
+      <button class="back-btn" id="back-from-rules">← กลับไปเล่นเกม</button>
+      <div class="panel-title">📖 วิธีเล่นซูโดกุ</div>
+
+      <div class="rules-block">
+        <h3>กติกาพื้นฐาน</h3>
+        <ul>
+          <li>กระดานมีขนาด 9×9 ช่อง แบ่งเป็นบล็อกย่อย 3×3 จำนวน 9 บล็อก</li>
+          <li>เติมตัวเลข 1–9 ลงในทุกช่องว่าง</li>
+          <li>ตัวเลขในแต่ละ <b>แถว</b> ต้องไม่ซ้ำกัน</li>
+          <li>ตัวเลขในแต่ละ <b>หลัก (คอลัมน์)</b> ต้องไม่ซ้ำกัน</li>
+          <li>ตัวเลขในแต่ละ <b>บล็อก 3×3</b> ต้องไม่ซ้ำกัน</li>
+        </ul>
+      </div>
+
+      <div class="rules-block">
+        <h3>วิธีใช้งานปุ่มต่าง ๆ</h3>
+        <ul>
+          <li>แตะช่องที่ต้องการ แล้วแตะตัวเลขที่แผงด้านล่างเพื่อเติมคำตอบ</li>
+          <li><span class="key">🧹 ลบตัวเลข</span> — ลบค่าที่เติมไว้ในช่องที่เลือก</li>
+          <li><span class="key">✏️ ทดเลข</span> — เปิดโหมดจดตัวเลขที่เป็นไปได้ (ตัวเล็กในช่อง) เพื่อช่วยคิด สลับกลับได้ทุกเมื่อ</li>
+          <li><span class="key">🐧 คำใบ้</span> — เพนกวินจะช่วยเติมคำตอบที่ถูกต้องให้ 1 ช่อง</li>
+          <li><span class="key">✅ ตรวจคำตอบ</span> — ตรวจว่าตัวเลขที่เติมไปถูกต้องหรือไม่ ช่องที่ผิดจะขึ้นสีแดง</li>
+          <li><span class="key">💡 เฉลยอัตโนมัติ</span> — ให้โปรแกรมแก้โจทย์ทั้งกระดานให้ทันที ด้วยอัลกอริทึม Backtracking</li>
+          <li><span class="key">🔄 เกมใหม่</span> — สุ่มโจทย์ใหม่ตามระดับความยากที่เลือก</li>
+        </ul>
+      </div>
+
+      <div class="rules-block">
+        <h3>ระดับความยาก</h3>
+        <ul>
+          <li><b>ง่าย</b> — ให้ตัวเลขมาเยอะ เหมาะกับผู้เริ่มต้น</li>
+          <li><b>ปานกลาง</b> — ต้องใช้การให้เหตุผลมากขึ้น</li>
+          <li><b>ยาก</b> — ให้ตัวเลขมาน้อย ท้าทายที่สุด</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FLOWCHART VIEW ============ -->
+  <div class="view" id="view-flow">
+    <div class="card">
+      <button class="back-btn" id="back-from-flow">← กลับไปเล่นเกม</button>
+      <div class="panel-title">📊 อัลกอริทึมแก้โจทย์ซูโดกุ</div>
+      <p style="font-size:13.5px;color:var(--navy-soft);margin-top:-8px;line-height:1.7;">
+        โปรแกรมนี้เขียนอัลกอริทึม <b>Backtracking</b> ขึ้นเองทั้งหมด (ไม่ใช้ไลบรารีสำเร็จรูปที่แก้โซดุกุให้)
+        ใช้หลักการ "ลองผิดลองถูกแบบมีระบบ" คือทดลองใส่เลขในช่องว่าง ถ้าใส่แล้วขัดกติกาก็ถอยกลับมาลองเลขถัดไป
+        ทำซ้ำจนกว่าจะได้คำตอบที่ถูกต้องครบทุกช่อง หรือพิสูจน์ได้ว่าไม่มีคำตอบ
+      </p>
+      <div class="flow-scroll">
+        <svg width="480" height="1180" viewBox="0 0 480 1180" xmlns="http://www.w3.org/2000/svg" font-family="Kanit, sans-serif">
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L9,3 z" fill="#274364"/>
+            </marker>
+          </defs>
+          <!-- Start -->
+          <rect x="165" y="10" width="150" height="42" rx="21" fill="#FF6F59"/>
+          <text x="240" y="36" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">เริ่มต้น (Start)</text>
+          <line x1="240" y1="52" x2="240" y2="82" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- find empty cell -->
+          <rect x="105" y="84" width="270" height="50" rx="12" fill="#EAF1FB" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="105" text-anchor="middle" font-size="13.5" fill="#274364">หาช่องว่าง (เลข 0) ช่องแรก</text>
+          <text x="240" y="123" text-anchor="middle" font-size="13.5" fill="#274364">ไล่จากซ้ายไปขวา บนลงล่าง</text>
+          <line x1="240" y1="134" x2="240" y2="164" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- decision: found empty? -->
+          <polygon points="240,166 335,216 240,266 145,216" fill="#FFC145" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="211" text-anchor="middle" font-size="13" fill="#274364">พบช่องว่าง</text>
+          <text x="240" y="227" text-anchor="middle" font-size="13" fill="#274364">หรือไม่?</text>
+
+          <!-- No -> solved -->
+          <line x1="335" y1="216" x2="400" y2="216" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="352" y="209" font-size="12" fill="#1F9E82" font-weight="600">ไม่พบ</text>
+          <line x1="400" y1="216" x2="400" y2="300" stroke="#274364" stroke-width="2"/>
+          <line x1="400" y1="300" x2="315" y2="300" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <rect x="145" y="278" width="170" height="44" rx="22" fill="#2FBF9F"/>
+          <text x="230" y="305" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="600">เติมครบสมบูรณ์! (จบ)</text>
+
+          <!-- Yes -> try digit -->
+          <line x1="240" y1="266" x2="240" y2="296" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="252" y="284" font-size="12" fill="#E5543F" font-weight="600">พบ</text>
+          <rect x="105" y="298" width="270" height="52" rx="12" fill="#EAF1FB" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="320" text-anchor="middle" font-size="13.5" fill="#274364">ตั้งค่าเริ่มลอง d = 1</text>
+          <text x="240" y="338" text-anchor="middle" font-size="13.5" fill="#274364">(จะลองไล่ค่า d = 1 ถึง 9)</text>
+          <line x1="240" y1="350" x2="240" y2="380" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- decision d<=9 -->
+          <polygon points="240,382 340,432 240,482 140,432" fill="#FFC145" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="427" text-anchor="middle" font-size="13" fill="#274364">d ≤ 9</text>
+          <text x="240" y="443" text-anchor="middle" font-size="13" fill="#274364">หรือไม่?</text>
+
+          <!-- No branch: backtrack -->
+          <line x1="340" y1="432" x2="410" y2="432" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="358" y="425" font-size="12" fill="#E5543F" font-weight="600">ไม่ (ครบ 9 แล้ว)</text>
+          <rect x="330" y="454" width="150" height="56" rx="12" fill="#FFE3E1" stroke="#E5543F" stroke-width="1.5"/>
+          <text x="405" y="476" text-anchor="middle" font-size="12.5" fill="#274364">คืนค่า false</text>
+          <text x="405" y="493" text-anchor="middle" font-size="12.5" fill="#274364">(ย้อนกลับ/backtrack</text>
+          <text x="405" y="508" text-anchor="middle" font-size="12.5" fill="#274364">ไปช่องก่อนหน้า)</text>
+
+          <!-- Yes branch: check valid -->
+          <line x1="240" y1="482" x2="240" y2="512" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="252" y="500" font-size="12" fill="#1F9E82" font-weight="600">ใช่</text>
+          <rect x="90" y="514" width="300" height="56" rx="12" fill="#EAF1FB" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="536" text-anchor="middle" font-size="13.5" fill="#274364">ตรวจกติกา: d ซ้ำในแถว / หลัก /</text>
+          <text x="240" y="554" text-anchor="middle" font-size="13.5" fill="#274364">บล็อก 3×3 นี้หรือไม่?</text>
+          <line x1="240" y1="570" x2="240" y2="600" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- decision valid? -->
+          <polygon points="240,602 345,655 240,708 135,655" fill="#FFC145" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="650" text-anchor="middle" font-size="13" fill="#274364">ใส่ d ได้ถูก</text>
+          <text x="240" y="666" text-anchor="middle" font-size="13" fill="#274364">ตามกติกาหรือไม่?</text>
+
+          <!-- Not valid -> d+1 loop back -->
+          <line x1="135" y1="655" x2="40" y2="655" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="55" y="648" font-size="12" fill="#E5543F" font-weight="600">ไม่ได้</text>
+          <line x1="40" y1="655" x2="40" y2="432" stroke="#274364" stroke-width="2"/>
+          <line x1="40" y1="432" x2="140" y2="432" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="30" y="545" font-size="12" fill="#274364" font-weight="600" transform="rotate(-90 30 545)">d = d + 1 แล้ววนใหม่</text>
+
+          <!-- Valid -> place number -->
+          <line x1="240" y1="708" x2="240" y2="738" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="252" y="726" font-size="12" fill="#1F9E82" font-weight="600">ได้</text>
+          <rect x="105" y="740" width="270" height="50" rx="12" fill="#EAF1FB" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="761" text-anchor="middle" font-size="13.5" fill="#274364">ใส่เลข d ลงในช่องว่างนี้ชั่วคราว</text>
+          <line x1="240" y1="790" x2="240" y2="820" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- recurse -->
+          <rect x="90" y="822" width="300" height="54" rx="12" fill="#EAF1FB" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="844" text-anchor="middle" font-size="13.5" fill="#274364">เรียกฟังก์ชันแก้โจทย์ตัวเอง</text>
+          <text x="240" y="862" text-anchor="middle" font-size="13.5" fill="#274364">ซ้ำกับช่องว่างถัดไป (Recursion)</text>
+          <line x1="240" y1="876" x2="240" y2="906" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- decision success -->
+          <polygon points="240,908 345,960 240,1012 135,960" fill="#FFC145" stroke="#274364" stroke-width="1.5"/>
+          <text x="240" y="955" text-anchor="middle" font-size="13" fill="#274364">เรียกซ้ำสำเร็จ</text>
+          <text x="240" y="971" text-anchor="middle" font-size="13" fill="#274364">(คืนค่า true) ไหม?</text>
+
+          <!-- success yes -> return true, connect up to solved box -->
+          <line x1="345" y1="960" x2="430" y2="960" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="368" y="953" font-size="12" fill="#1F9E82" font-weight="600">สำเร็จ</text>
+          <line x1="430" y1="960" x2="430" y2="300" stroke="#274364" stroke-width="2"/>
+          <text x="440" y="620" font-size="12" fill="#274364" font-weight="600" transform="rotate(-90 440 620)">ส่งค่า true ต่อขึ้นไปเรื่อย ๆ จนจบ</text>
+
+          <!-- success no -> undo (backtrack) then d+1 -->
+          <line x1="135" y1="960" x2="40" y2="960" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="60" y="953" font-size="12" fill="#E5543F" font-weight="600">ไม่สำเร็จ</text>
+          <rect x="15" y="1018" width="220" height="56" rx="12" fill="#FFE3E1" stroke="#E5543F" stroke-width="1.5"/>
+          <text x="125" y="1040" text-anchor="middle" font-size="12.5" fill="#274364">ลบเลข d ออกจากช่องนี้</text>
+          <text x="125" y="1057" text-anchor="middle" font-size="12.5" fill="#274364">(คืนค่าช่องว่าง = 0)</text>
+          <line x1="40" y1="960" x2="40" y2="1018" stroke="#274364" stroke-width="2"/>
+          <line x1="125" y1="1074" x2="125" y2="1100" stroke="#274364" stroke-width="2"/>
+          <line x1="125" y1="1100" x2="40" y2="1100" stroke="#274364" stroke-width="2"/>
+          <line x1="40" y1="1100" x2="40" y2="432" stroke="#274364" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="10" y="900" font-size="12" fill="#274364" font-weight="600" transform="rotate(-90 10 900)">แล้วลองเลขถัดไป (d+1)</text>
+
+          <!-- final no-solution note -->
+          <line x1="405" y1="510" x2="405" y2="655" stroke="#274364" stroke-width="2" stroke-dasharray="5,4"/>
+          <line x1="405" y1="655" x2="345" y2="655" stroke="#274364" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+          <text x="470" y="480" font-size="11.5" fill="#5C7A9B" transform="rotate(-90 470 480)">ถ้าช่องแรกสุดคืนค่า false = ไม่มีคำตอบ</text>
+        </svg>
+      </div>
+
+      <div class="rules-block" style="margin-top:14px;">
+        <h3>สรุปแนวคิด Backtracking</h3>
+        <ul>
+          <li>เลือกช่องว่างทีละช่อง แล้ว "ลอง" ใส่ตัวเลขที่เป็นไปได้</li>
+          <li>ถ้าใส่แล้วยังถูกกติกา ให้เดินหน้าไปแก้ช่องถัดไปแบบเรียกซ้ำ (recursion)</li>
+          <li>ถ้าติดตัน (ลองครบ 1–9 แล้วไม่มีค่าไหนใช้ได้) ให้ "ถอยกลับ" ไปแก้ไขค่าในช่องก่อนหน้า แล้วลองค่าถัดไป</li>
+          <li>ทำซ้ำจนกระดานเต็มสมบูรณ์ (พบคำตอบ) หรือถอยกลับจนสุดช่องแรก (สรุปว่าไม่มีคำตอบ)</li>
+          <li>ใช้หลักการเดียวกันนี้ทั้งตอน <b>สุ่มสร้างโจทย์</b>, <b>ให้คำใบ้</b> และ <b>เฉลยอัตโนมัติ</b></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- toast -->
+<div class="toast" id="toast"></div>
+
+<!-- win modal -->
+<div class="overlay" id="win-overlay">
+  <div class="win-card">
+    <svg class="monkey-dance" width="120" height="120" viewBox="0 0 120 120">
+      <ellipse cx="60" cy="100" rx="30" ry="8" fill="#00000014"/>
+      <circle cx="60" cy="65" r="30" fill="#A5673F"/>
+      <circle cx="60" cy="68" r="20" fill="#F2D3A7"/>
+      <circle cx="46" cy="60" r="6" fill="#fff"/>
+      <circle cx="74" cy="60" r="6" fill="#fff"/>
+      <circle cx="46" cy="60" r="2.6" fill="#3A2417"/>
+      <circle cx="74" cy="60" r="2.6" fill="#3A2417"/>
+      <path d="M50,76 Q60,84 70,76" stroke="#3A2417" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="38" cy="42" r="10" fill="#A5673F"/>
+      <circle cx="82" cy="42" r="10" fill="#A5673F"/>
+      <ellipse cx="60" cy="34" rx="19" ry="14" fill="#A5673F"/>
+      <path d="M28,80 Q10,70 12,50" stroke="#A5673F" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M92,80 Q110,70 108,50" stroke="#A5673F" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M45,92 Q60,102 75,92" stroke="#A5673F" stroke-width="10" fill="none" stroke-linecap="round"/>
+    </svg>
+    <h2 id="win-title">เก่งมาก! 🎉</h2>
+    <p>ไขปริศนาซูโดกุสำเร็จแล้ว</p>
+    <div class="win-time">⏱ <span id="win-time-text">00:00</span></div>
+    <button class="btn btn-coral" style="width:100%;" id="win-newgame">🔄 เล่นเกมใหม่</button>
+  </div>
+</div>
+
+<script>
+/* ===================== SUDOKU CORE ENGINE (own backtracking, no external libs) ===================== */
+const N = 9;
+
+function emptyGrid(){
+  return Array.from({length:N}, ()=>Array(N).fill(0));
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function isValidPlacement(grid, row, col, val){
+  for(let i=0;i<N;i++){
+    if(grid[row][i]===val) return false;
+    if(grid[i][col]===val) return false;
+  }
+  const br = Math.floor(row/3)*3, bc = Math.floor(col/3)*3;
+  for(let r=br;r<br+3;r++){
+    for(let c=bc;c<bc+3;c++){
+      if(grid[r][c]===val) return false;
+    }
+  }
+  return true;
+}
+
+function findEmpty(grid){
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      if(grid[r][c]===0) return [r,c];
+    }
+  }
+  return null;
+}
+
+// Backtracking solver (in place). If randomOrder=true, tries digits in shuffled order (used for generation).
+function solveBacktrack(grid, randomOrder=false){
+  const spot = findEmpty(grid);
+  if(!spot) return true; // solved
+  const [r,c] = spot;
+  const digits = randomOrder ? shuffle([1,2,3,4,5,6,7,8,9]) : [1,2,3,4,5,6,7,8,9];
+  for(const d of digits){
+    if(isValidPlacement(grid,r,c,d)){
+      grid[r][c] = d;
+      if(solveBacktrack(grid, randomOrder)) return true;
+      grid[r][c] = 0; // backtrack
+    }
+  }
+  return false;
+}
+
+// Count solutions up to `limit` (used to guarantee a unique-solution puzzle while removing clues)
+function countSolutions(grid, limit=2){
+  let count = 0;
+  function helper(g){
+    if(count>=limit) return;
+    const spot = findEmpty(g);
+    if(!spot){ count++; return; }
+    const [r,c] = spot;
+    for(let d=1;d<=9;d++){
+      if(count>=limit) return;
+      if(isValidPlacement(g,r,c,d)){
+        g[r][c]=d;
+        helper(g);
+        g[r][c]=0;
+      }
+    }
+  }
+  helper(grid.map(row=>row.slice()));
+  return count;
+}
+
+function cloneGrid(g){ return g.map(row=>row.slice()); }
+
+function generateFullSolution(){
+  const grid = emptyGrid();
+  solveBacktrack(grid, true);
+  return grid;
+}
+
+const DIFFICULTY_CLUES = { easy: 40, medium: 32, hard: 26 };
+
+function generatePuzzle(difficulty){
+  const solution = generateFullSolution();
+  const puzzle = cloneGrid(solution);
+  const targetClues = DIFFICULTY_CLUES[difficulty] || 32;
+  let cellsToRemove = 81 - targetClues;
+
+  const positions = shuffle(Array.from({length:81}, (_,i)=>i));
+  let attempts = 0;
+  for(const pos of positions){
+    if(cellsToRemove<=0) break;
+    attempts++;
+    if(attempts>160) break; // safety cap for performance
+    const r = Math.floor(pos/9), c = pos%9;
+    if(puzzle[r][c]===0) continue;
+    const backup = puzzle[r][c];
+    puzzle[r][c] = 0;
+    const sols = countSolutions(puzzle, 2);
+    if(sols !== 1){
+      puzzle[r][c] = backup; // must keep unique solution -> revert
+    } else {
+      cellsToRemove--;
+    }
+  }
+  return { puzzle, solution };
+}
+
+/* ===================== GAME STATE ===================== */
+let state = {
+  puzzle: null,
+  given: null,       // boolean[9][9]
+  board: null,        // current values
+  solution: null,
+  notes: null,         // Set per cell
+  selected: null,       // {r,c}
+  notesMode: false,
+  difficulty: 'easy',
+  seconds: 0,
+  timerHandle: null,
+  mistakes: 0,
+  gameOver: false
+};
+
+function initNotes(){
+  return Array.from({length:N}, ()=>Array.from({length:N}, ()=>new Set()));
+}
+
+function newGame(difficulty){
+  clearInterval(state.timerHandle);
+  const { puzzle, solution } = generatePuzzle(difficulty);
+  state.difficulty = difficulty;
+  state.puzzle = puzzle;
+  state.solution = solution;
+  state.board = cloneGrid(puzzle);
+  state.given = puzzle.map(row=>row.map(v=>v!==0));
+  state.notes = initNotes();
+  state.selected = null;
+  state.notesMode = false;
+  state.seconds = 0;
+  state.mistakes = 0;
+  state.gameOver = false;
+  document.getElementById('btn-notes').classList.remove('active-toggle');
+  document.getElementById('mistake-count').textContent = '0';
+  renderBoard();
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(state.timerHandle);
+  updateTimerText();
+  state.timerHandle = setInterval(()=>{
+    if(state.gameOver) return;
+    state.seconds++;
+    updateTimerText();
+  },1000);
+}
+
+function updateTimerText(){
+  const m = Math.floor(state.seconds/60).toString().padStart(2,'0');
+  const s = (state.seconds%60).toString().padStart(2,'0');
+  document.getElementById('timer-text').textContent = `${m}:${s}`;
+}
+
+/* ===================== RENDER ===================== */
+const boardEl = document.getElementById('board');
+const padEl = document.getElementById('pad');
+
+function buildBoardDom(){
+  boardEl.innerHTML = '';
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      if(c===2||c===5) cell.classList.add('br3');
+      if(r===2||r===5) cell.classList.add('bb3');
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      cell.addEventListener('click', ()=>selectCell(r,c));
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function buildPadDom(){
+  padEl.innerHTML = '';
+  for(let n=1;n<=9;n++){
+    const btn = document.createElement('button');
+    btn.className='num-btn';
+    btn.textContent = n;
+    btn.addEventListener('click', ()=>inputNumber(n));
+    padEl.appendChild(btn);
+  }
+}
+
+function renderBoard(){
+  const cells = boardEl.children;
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const idx = r*9+c;
+      const cellEl = cells[idx];
+      cellEl.classList.remove('given','selected','peer','same-val','error');
+      cellEl.innerHTML = '';
+      const val = state.board[r][c];
+      if(val!==0){
+        cellEl.textContent = val;
+        if(state.given[r][c]) cellEl.classList.add('given');
+        if(state.solution[r][c] !== val){
+          cellEl.classList.add('error');
+        }
+      } else if(state.notes[r][c].size>0){
+        const notesGrid = document.createElement('div');
+        notesGrid.className='notes-grid';
+        for(let n=1;n<=9;n++){
+          const span = document.createElement('span');
+          span.textContent = state.notes[r][c].has(n) ? n : '';
+          notesGrid.appendChild(span);
+        }
+        cellEl.appendChild(notesGrid);
+      }
+    }
+  }
+  applySelectionHighlight();
+}
+
+function applySelectionHighlight(){
+  const cells = boardEl.children;
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      cells[r*9+c].classList.remove('selected','peer','same-val');
+    }
+  }
+  if(!state.selected) return;
+  const {r:sr,c:sc} = state.selected;
+  const selVal = state.board[sr][sc];
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const sameRow = r===sr, sameCol = c===sc;
+      const sameBox = Math.floor(r/3)===Math.floor(sr/3) && Math.floor(c/3)===Math.floor(sc/3);
+      if(sameRow||sameCol||sameBox){
+        cells[r*9+c].classList.add('peer');
+      }
+      if(selVal!==0 && state.board[r][c]===selVal){
+        cells[r*9+c].classList.add('same-val');
+      }
+    }
+  }
+  cells[sr*9+sc].classList.add('selected');
+}
+
+/* ===================== INTERACTIONS ===================== */
+function selectCell(r,c){
+  state.selected = {r,c};
+  applySelectionHighlight();
+}
+
+function inputNumber(n){
+  if(!state.selected || state.gameOver) return;
+  const {r,c} = state.selected;
+  if(state.given[r][c]) return;
+
+  if(state.notesMode){
+    if(state.notes[r][c].has(n)) state.notes[r][c].delete(n);
+    else state.notes[r][c].add(n);
+    renderBoard();
+    return;
+  }
+
+  state.board[r][c] = n;
+  state.notes[r][c].clear();
+  // clear this number from peer notes for convenience
+  for(let i=0;i<N;i++){
+    state.notes[r][i].delete(n);
+    state.notes[i][c].delete(n);
+  }
+  const br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3;
+  for(let rr=br;rr<br+3;rr++) for(let cc=bc;cc<bc+3;cc++) state.notes[rr][cc].delete(n);
+
+  if(state.solution[r][c] !== n){
+    state.mistakes++;
+    document.getElementById('mistake-count').textContent = state.mistakes;
+    showToast('อุ๊ปส์! ตัวเลขนี้ไม่ถูกต้องนะ 🙈');
+    if(state.mistakes>=5){
+      showToast('พลาดครบ 5 ครั้งแล้ว ลองใช้คำใบ้ดูสิ 🐧');
+    }
+  }
+
+  renderBoard();
+  checkWin();
+}
+
+function eraseCell(){
+  if(!state.selected || state.gameOver) return;
+  const {r,c} = state.selected;
+  if(state.given[r][c]) return;
+  state.board[r][c] = 0;
+  state.notes[r][c].clear();
+  renderBoard();
+}
+
+function toggleNotesMode(){
+  state.notesMode = !state.notesMode;
+  document.getElementById('btn-notes').classList.toggle('active-toggle', state.notesMode);
+  showToast(state.notesMode ? 'โหมดทดเลขเปิดอยู่ ✏️' : 'ปิดโหมดทดเลขแล้ว');
+}
+
+function hintCell(){
+  if(state.gameOver) return;
+  let target = state.selected;
+  if(!target || state.board[target.r][target.c] === state.solution[target.r][target.c]){
+    // pick a random incorrect/empty cell
+    const candidates = [];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!state.given[r][c] && state.board[r][c] !== state.solution[r][c]) candidates.push({r,c});
+    }
+    if(candidates.length===0){ showToast('กระดานถูกต้องหมดแล้ว ไม่ต้องใช้คำใบ้เพิ่ม! 🎉'); return; }
+    target = candidates[Math.floor(Math.random()*candidates.length)];
+  }
+  const {r,c} = target;
+  state.board[r][c] = state.solution[r][c];
+  state.given[r][c] = true; // lock hinted cell
+  state.notes[r][c].clear();
+  state.selected = {r,c};
+  renderBoard();
+  const idx = r*9+c;
+  boardEl.children[idx].classList.add('hint-flash');
+  showToast('เพนกวินช่วยคิดให้แล้วนะ! 🐧');
+  checkWin();
+}
+
+function checkAnswer(){
+  let wrong = 0, empty = 0;
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    if(state.board[r][c]===0) empty++;
+    else if(state.board[r][c]!==state.solution[r][c]) wrong++;
+  }
+  if(wrong===0 && empty===0){
+    showToast('ถูกต้องครบทุกช่องแล้ว เยี่ยมมาก! 🎉');
+  } else if(wrong===0){
+    showToast(`ตอนนี้ถูกทั้งหมด แต่ยังเหลือช่องว่างอีก ${empty} ช่อง`);
+  } else {
+    showToast(`พบช่องที่ยังผิดอยู่ ${wrong} ช่อง (ไฮไลต์สีแดงในตาราง)`);
+  }
+  renderBoard();
+}
+
+function autoSolve(){
+  state.board = cloneGrid(state.solution);
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++) state.given[r][c] = true;
+  state.notes = initNotes();
+  renderBoard();
+  showToast('เฉลยให้ครบแล้วด้วยอัลกอริทึม Backtracking 💡');
+  checkWin(true);
+}
+
+function checkWin(forced){
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    if(state.board[r][c] !== state.solution[r][c]) return;
+  }
+  state.gameOver = true;
+  clearInterval(state.timerHandle);
+  document.getElementById('win-time-text').textContent = document.getElementById('timer-text').textContent;
+  document.getElementById('win-title').textContent = forced ? 'ไขได้แล้ว! 🎉' : 'เก่งมาก! 🎉';
+  document.getElementById('win-overlay').classList.add('show');
+}
+
+let toastTimeout;
+function showToast(msg){
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(()=> toast.classList.remove('show'), 2200);
+}
+
+/* ===================== VIEW SWITCHING ===================== */
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ===================== WIRE UP EVENTS ===================== */
+document.getElementById('btn-rules').addEventListener('click', ()=>showView('view-rules'));
+document.getElementById('btn-flow').addEventListener('click', ()=>showView('view-flow'));
+document.getElementById('back-from-rules').addEventListener('click', ()=>showView('view-game'));
+document.getElementById('back-from-flow').addEventListener('click', ()=>showView('view-game'));
+
+document.getElementById('btn-erase').addEventListener('click', eraseCell);
+document.getElementById('btn-notes').addEventListener('click', toggleNotesMode);
+document.getElementById('btn-hint').addEventListener('click', hintCell);
+document.getElementById('btn-check').addEventListener('click', checkAnswer);
+document.getElementById('btn-solve').addEventListener('click', autoSolve);
+document.getElementById('btn-newgame').addEventListener('click', ()=>newGame(state.difficulty));
+document.getElementById('win-newgame').addEventListener('click', ()=>{
+  document.getElementById('win-overlay').classList.remove('show');
+  newGame(state.difficulty);
+});
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    newGame(tab.dataset.diff);
+  });
+});
+
+document.addEventListener('keydown', (e)=>{
+  if(document.getElementById('view-game').classList.contains('active') === false) return;
+  if(!state.selected) return;
+  if(e.key>='1' && e.key<='9'){ inputNumber(parseInt(e.key)); }
+  else if(e.key==='Backspace' || e.key==='Delete' || e.key==='0'){ eraseCell(); }
+  else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+    let {r,c} = state.selected;
+    if(e.key==='ArrowUp') r = Math.max(0,r-1);
+    if(e.key==='ArrowDown') r = Math.min(8,r+1);
+    if(e.key==='ArrowLeft') c = Math.max(0,c-1);
+    if(e.key==='ArrowRight') c = Math.min(8,c+1);
+    selectCell(r,c);
+  }
+});
+
+/* ===================== INIT ===================== */
+buildBoardDom();
+buildPadDom();
+newGame('easy');
+</script>
+</body>
+</html>
